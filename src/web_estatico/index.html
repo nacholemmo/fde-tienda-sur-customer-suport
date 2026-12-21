@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TiendaSur · Asistente de atención</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --fondo: light-dark(#eef1f4, #11161b);
+  --panel: light-dark(#ffffff, #1a2128);
+  --hundido: light-dark(#f5f7f9, #141a20);
+  --linea: light-dark(#d3dae1, #303b46);
+  --texto: light-dark(#17212b, #e4eaf0);
+  --suave: light-dark(#55636f, #9aa8b5);
+  --acento: light-dark(#0b5c7a, #6cc3e0);
+  --sobre-acento: light-dark(#ffffff, #0b1a21);
+  --bien: light-dark(#1c6b45, #74cf9f);
+  --aviso: light-dark(#8a5200, #f0b45c);
+  --error: light-dark(#a32a2a, #f29a9a);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.5 system-ui, sans-serif; }
+button, textarea, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.marco { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 24px; grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
+header { grid-column: 1 / -1; }
+h1 { font-size: 1.35rem; margin: 0; letter-spacing: -.01em; }
+header p { margin: 2px 0 0; color: var(--suave); }
+
+form { background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; padding: 18px; display: grid; gap: 16px; position: sticky; top: 16px; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend, .etiqueta { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; padding: 0; }
+.roles { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--linea); border-radius: 8px; overflow: hidden; }
+.roles label { cursor: pointer; }
+.roles input { position: absolute; opacity: 0; pointer-events: none; }
+.roles span { display: block; text-align: center; padding: 8px 4px; font-size: .9rem; background: var(--hundido); }
+.roles label + label span { border-left: 1px solid var(--linea); }
+.roles input:checked + span { background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+.roles input:focus-visible + span { outline: 2px solid var(--texto); outline-offset: -4px; }
+textarea, .campo { width: 100%; background: var(--hundido); border: 1px solid var(--linea); border-radius: 8px; padding: 10px; }
+textarea { min-height: 116px; resize: vertical; }
+.par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opcional { font-weight: 400; color: var(--suave); }
+.enviar { border: 0; border-radius: 8px; background: var(--acento); color: var(--sobre-acento); padding: 11px; font-weight: 600; cursor: pointer; }
+.enviar:disabled { opacity: .6; cursor: progress; }
+.ejemplos { display: grid; gap: 4px; }
+.ejemplos button { text-align: left; background: none; border: 0; padding: 5px 0; color: var(--acento); cursor: pointer; font-size: .92rem; line-height: 1.35; }
+.ejemplos button:hover { text-decoration: underline; }
+
+#resultados { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+#resultados.doble { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vacio { border: 1px dashed var(--linea); border-radius: 10px; padding: 48px 24px; text-align: center; color: var(--suave); }
+.vacio strong { display: block; color: var(--texto); margin-bottom: 4px; }
+article { background: var(--panel); border: 1px solid var(--linea); border-radius: 10px; min-width: 0; }
+.cabeza { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--linea); }
+.cabeza h2 { font-size: 1rem; margin: 0; }
+.estado { font-size: .88rem; font-weight: 600; }
+.estado.bien { color: var(--bien); } .estado.aviso { color: var(--aviso); } .estado.error { color: var(--error); }
+.cuerpo { padding: 18px; display: grid; gap: 18px; }
+.cuerpo > * { min-width: 0; }
+.respuesta { margin: 0; font-size: 1.08rem; line-height: 1.6; max-width: 68ch; overflow-wrap: anywhere; }
+.nota { margin: 0; padding: 10px 12px; background: var(--hundido); border-radius: 8px; font-size: .93rem; overflow-wrap: anywhere; }
+h3 { font-size: .92rem; margin: 0 0 6px; }
+ul { list-style: none; margin: 0; padding: 0; }
+details { border-top: 1px solid var(--linea); }
+li:last-child details { border-bottom: 1px solid var(--linea); }
+summary { cursor: pointer; padding: 9px 0; font-size: .93rem; overflow-wrap: anywhere; }
+summary small { display: block; color: var(--suave); padding-left: 1.1em; font-variant-numeric: tabular-nums; }
+.restringido { color: var(--aviso); font-weight: 600; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; padding: 12px; background: var(--hundido); border-radius: 8px; font: .88rem/1.55 system-ui, sans-serif; }
+.pie { color: var(--suave); font-size: .86rem; font-variant-numeric: tabular-nums; margin: 0; }
+.espera { color: var(--suave); margin: 0; }
+@media (max-width: 1080px) { #resultados.doble { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 800px) { .marco { grid-template-columns: minmax(0, 1fr); } form { position: static; } }
+</style>
+</head>
+<body>
+<div class="marco">
+  <header>
+    <h1>TiendaSur · Asistente de atención</h1>
+    <p>Responde solo con los documentos que puede leer cada rol.</p>
+  </header>
+
+  <form id="formulario">
+    <fieldset>
+      <legend>Consultar como</legend>
+      <div class="roles">
+        <label><input type="radio" name="rol" value="agente" checked><span>Agente</span></label>
+        <label><input type="radio" name="rol" value="supervisora"><span>Supervisora</span></label>
+        <label><input type="radio" name="rol" value="ambos"><span>Comparar</span></label>
+      </div>
+    </fieldset>
+    <div>
+      <label class="etiqueta" for="consulta">Consulta</label>
+      <textarea id="consulta" required minlength="10" maxlength="2000" placeholder="Escribí la consulta del cliente"></textarea>
+    </div>
+    <div class="par">
+      <div>
+        <label class="etiqueta" for="pedido">Pedido <span class="opcional">opcional</span></label>
+        <input class="campo" id="pedido" pattern="\s*[A-Za-z]-[0-9]{4}\s*" title="Una letra, un guion y 4 números. Ejemplo: A-1043" placeholder="A-1043" autocomplete="off">
+      </div>
+      <div>
+        <label class="etiqueta" for="monto">Monto $ <span class="opcional">opcional</span></label>
+        <input class="campo" id="monto" type="number" min="0" max="50000000" step="1" placeholder="25000">
+      </div>
+    </div>
+    <button class="enviar" id="enviar">Consultar</button>
+    <div>
+      <span class="etiqueta">Para probar</span>
+      <div class="ejemplos" id="ejemplos"></div>
+    </div>
+  </form>
+
+  <main id="resultados" aria-live="polite">
+    <div class="vacio"><strong>Todavía no hay consultas</strong>Escribí una pregunta o elegí un ejemplo.</div>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NOMBRES = { agente: "Agente", supervisora: "Supervisora" };
+const EJEMPLOS = [
+  ["El lavarropas dejó de andar a la semana de recibirlo. ¿Tengo que esperar al servicio técnico?", "agente"],
+  ["Mi Patagonia 360 Inverter muestra E-31 en el panel, ¿qué hago?", "agente"],
+  ["¿Hacen envíos a Uruguay?", "agente"],
+  ["¿Qué margen bruto tenemos en Muebles?", "ambos"],
+];
+
+// Todo el texto entra con textContent: nada de lo que viene de los documentos se interpreta como HTML.
+function el(etiqueta, props = {}, ...hijos) {
+  const e = Object.assign(document.createElement(etiqueta), props);
+  e.append(...hijos.filter((h) => h != null));
+  return e;
+}
+
+function detalle(f, conPuestos) {
+  const puestos = conPuestos
+    ? `Por significado: ${f.puesto_vectorial ? "nº " + f.puesto_vectorial : "no apareció"} · por palabras: ${f.puesto_bm25 ? "nº " + f.puesto_bm25 : "no apareció"}`
+    : null;
+  return el("li", {}, el("details", {},
+    el("summary", {}, `${f.titulo}, sección ${f.seccion}`,
+      f.restringido ? el("span", { className: "restringido", textContent: " · solo supervisora" }) : null,
+      puestos ? el("small", { textContent: puestos }) : null),
+    el("pre", { textContent: f.texto })));
+}
+
+function lista(titulo, items, conPuestos) {
+  return el("section", {}, el("h3", { textContent: titulo }), el("ul", {}, ...items.map((f) => detalle(f, conPuestos))));
+}
+
+function tarjeta(rol) {
+  const estado = el("span", { className: "estado" });
+  const cuerpo = el("div", { className: "cuerpo" }, el("p", { className: "espera", textContent: "Buscando en los documentos…" }));
+  const nodo = el("article", {}, el("div", { className: "cabeza" }, el("h2", { textContent: NOMBRES[rol] }), estado), cuerpo);
+  const marcar = (clase, texto) => { estado.className = "estado " + clase; estado.textContent = texto; };
+  return {
+    nodo,
+    fallar(mensaje) {
+      marcar("error", "No se pudo responder");
+      cuerpo.replaceChildren(el("p", { className: "nota", textContent: mensaje }));
+    },
+    mostrar({ resultado: r, fragmentos }) {
+      if (!r.ok) {
+        const campos = (r.campos_fallidos || []).map((c) => c.error).join(". ");
+        this.fallar(r.mensaje + (campos ? ". " + campos : ""));
+        cuerpo.append(lista(`Fragmentos encontrados (${fragmentos.length})`, fragmentos, true));
+        return;
+      }
+      const s = r.salida, m = r.medicion;
+      if (s.requiere_humano) marcar("aviso", "Lo tiene que ver una persona");
+      else marcar("bien", "Respondida con fuentes");
+      const ids = new Set(r.fuentes.map((f) => f.fragmento_id));
+      const citados = fragmentos.filter((f) => ids.has(f.fragmento_id));
+      const partes = [el("p", { className: "respuesta", textContent: s.respuesta_sugerida })];
+      if (s.requiere_humano) partes.push(el("p", { className: "nota", textContent: "Motivo: " + s.motivo_requiere_humano }));
+      if (r.requiere_aprobacion_supervisora)
+        partes.push(el("p", { className: "nota", textContent: "Supera los $150.000: queda pendiente hasta que la apruebe la supervisora." }));
+      if (citados.length) partes.push(lista("Fuentes citadas", citados, false));
+      const resto = fragmentos.filter((f) => !ids.has(f.fragmento_id));
+      if (resto.length) partes.push(lista(citados.length ? `También encontró (${resto.length})` : `Lo que encontró, sin la respuesta (${resto.length})`, resto, true));
+      partes.push(el("p", { className: "pie", textContent: m
+        ? `${(m.latencia_ms / 1000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} s · USD ${m.costo_usd.toLocaleString("es-AR", { minimumFractionDigits: 5 })} · confianza ${Math.round(s.confianza * 100)} %`
+        : "Se derivó sin llamar al modelo: ningún documento se parece a la consulta." }));
+      cuerpo.replaceChildren(...partes);
+    },
+  };
+}
+
+async function consultar(rol, datos, t) {
+  try {
+    const res = await fetch("/api/consultar", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...datos, rol }),
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok) t.mostrar(json);
+    else t.fallar(typeof json?.detail === "string" ? json.detail
+      : Array.isArray(json?.detail) ? "Revisá los datos: " + json.detail.map((d) => `${d.loc.at(-1)}: ${d.msg}`).join(". ")
+      : "El servidor tuvo un error. Fijate el detalle en la terminal.");
+  } catch {
+    t.fallar("No hay conexión con el servidor. Fijate que siga corriendo `uv run python src/web.py`.");
+  }
+}
+
+$("formulario").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const elegido = document.querySelector("input[name=rol]:checked").value;
+  const roles = elegido === "ambos" ? ["agente", "supervisora"] : [elegido];
+  const datos = { consulta: $("consulta").value };
+  if ($("pedido").value.trim()) datos.id_pedido = $("pedido").value;
+  if ($("monto").value) datos.monto_ars = $("monto").value;
+  const tarjetas = roles.map(tarjeta);
+  $("resultados").className = roles.length > 1 ? "doble" : "";
+  $("resultados").replaceChildren(...tarjetas.map((t) => t.nodo));
+  $("enviar").disabled = true; $("enviar").textContent = "Consultando…";
+  await Promise.all(roles.map((rol, i) => consultar(rol, datos, tarjetas[i])));
+  $("enviar").disabled = false; $("enviar").textContent = "Consultar";
+});
+
+for (const [texto, rol] of EJEMPLOS) {
+  $("ejemplos").append(el("button", { type: "button", textContent: texto + (rol === "ambos" ? " (comparar roles)" : ""), onclick() {
+    if ($("enviar").disabled) return;
+    $("consulta").value = texto; $("pedido").value = ""; $("monto").value = "";
+    document.querySelector(`input[name=rol][value=${rol}]`).checked = true;
+    $("formulario").requestSubmit();
+  } }));
+}
+</script>
+</body>
+</html>

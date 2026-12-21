@@ -1,0 +1,34 @@
+name: tiendasur-rag
+
+# Solo escuchan en 127.0.0.1: guardan texto de documentos restringidos y ChromaDB no tiene autenticación.
+services:
+  chroma:
+    image: chromadb/chroma:1.5.9
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - chroma-datos:/data
+      - ./chroma-config.yaml:/config.yaml:ro
+    restart: unless-stopped
+
+  # Cliente web de ChromaDB: http://localhost:8090 (conectar a http://localhost:8000).
+  # Proyecto de terceros (MIT), compilado desde un commit fijo.
+  # Es para administrar: ve todos los roles y puede editar y borrar.
+  chroma-ui:
+    build: https://github.com/BlackyDrum/chromadb-ui.git#1b0b0de7014c9e28d60da2c81fdc2d88bb515bf5
+    image: tiendasur/chromadb-ui:1b0b0de
+    ports: ["127.0.0.1:8090:80"]
+    depends_on: [chroma]
+    restart: unless-stopped
+
+  # Trazas y evaluaciones: http://localhost:6006 (recibe OTLP por HTTP en el mismo puerto).
+  phoenix:
+    image: arizephoenix/phoenix:version-23.2.0
+    ports: ["127.0.0.1:6006:6006"]
+    volumes: ["phoenix-datos:/datos"]
+    environment:
+      PHOENIX_WORKING_DIR: /datos
+    restart: unless-stopped
+
+volumes:
+  chroma-datos:
+  phoenix-datos:

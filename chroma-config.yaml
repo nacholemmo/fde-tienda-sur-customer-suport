@@ -1,0 +1,4 @@
+# Configuración de ChromaDB (la imagen trae solo persist_path).
+persist_path: "/data"
+# El cliente web lee la base desde el navegador: se habilita ese origen y ninguno más.
+cors_allow_origins: ["http://localhost:8090"]
