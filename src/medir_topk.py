@@ -1,11 +1,7 @@
 """Paso 4: ¿aparece el documento correcto entre los primeros k? Compara los dos fragmentados.
 
     uv run python src/medir_topk.py              # las 10 de la consigna
-    uv run python src/medir_topk.py --extra      # las 30 adicionales
-
-No llama a ningún modelo de lenguaje: mide solo la búsqueda.
-- Las preguntas sin respuesta no tienen qué encontrar: no entran en la cuenta.
-- Las restringidas se miden como supervisora, y se controla que como agente no aparezca nada.
+    uv run python src/medir_topk.py --extra      # las 30 adicionale
 """
 
 from __future__ import annotations

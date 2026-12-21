@@ -2,11 +2,6 @@
 
     uv run python src/correr_preguntas.py                    # fragmentado grande
     uv run python src/correr_preguntas.py --config chico
-
-Las restringidas se corren dos veces: como agente (tiene que derivar) y como supervisora.
-Cada respuesta se evalúa con código (¿derivó cuando debía?, ¿citó la sección esperada?) y, si
-respondió, con el juez (¿es correcta?, ¿es fiel a sus fuentes?). Si Phoenix está levantado, las
-trazas y las evaluaciones quedan en http://localhost:6006.
 """
 
 from __future__ import annotations
