@@ -18,6 +18,14 @@ services:
     image: tiendasur/chromadb-ui:1b0b0de
     ports: ["127.0.0.1:8090:80"]
     depends_on: [chroma]
+    # El cliente trae http://localhost:8080 fijo como servidor, que acá es nuestra web.
+    # Al arrancar se cambia por el puerto de ChromaDB y sigue el inicio normal de nginx.
+    command:
+      - sh
+      - -c
+      - >-
+        sed -i 's#localhost:8080#localhost:8000#g' /usr/share/nginx/html/assets/*.js &&
+        exec /docker-entrypoint.sh nginx -g 'daemon off;'
     restart: unless-stopped
 
   # Trazas y evaluaciones: http://localhost:6006 (recibe OTLP por HTTP en el mismo puerto).

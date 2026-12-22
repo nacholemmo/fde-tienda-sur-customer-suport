@@ -95,7 +95,7 @@ Todo escucha solo en `127.0.0.1`.
 | La web dice que no hay conexión con ChromaDB | Lo mismo, y después la ingesta |
 | `tipo: autenticacion` en la respuesta | Revisar `ANTHROPIC_API_KEY` en `.env` |
 | "Phoenix rechazó la conexión (401)" | Falta `PHOENIX_API_KEY`; el RAG anda igual, sin trazas |
-| El cliente de ChromaDB no conecta | En *Server URL* va `http://localhost:8000`, no `8080` |
+| El cliente de ChromaDB no conecta ("Network Error") | En *Server URL* va `http://localhost:8000`, no `8080`. Si sigue apareciendo `8080`, recargar con Ctrl+Shift+R |
 | Se borró o editó algo en la base | Volver a correr la ingesta |
 
 ## Estructura
@@ -178,8 +178,8 @@ http://localhost:8090. Sirve para ver qué quedó guardado después de la ingest
 **Cómo usarlo:**
 
 1. Abrir http://localhost:8090.
-2. En *Server URL* poner `http://localhost:8000`. Viene `8080` precargado, que es nuestra web, y
-   con ese no conecta. *Tenant* y *Database* se dejan como están.
+2. Revisar que *Server URL* diga `http://localhost:8000`. El cliente trae `8080` fijo, que acá es
+   nuestra web; `compose.yaml` lo cambia al arrancar. *Tenant* y *Database* se dejan como están.
 3. Tocar **Connect to Chroma**. A la izquierda aparecen las dos colecciones: `tiendasur_chico` y
    `tiendasur_grande`.
 4. Elegir `tiendasur_grande`, que es la que usa `responder()`. La tabla muestra cada fragmento con
