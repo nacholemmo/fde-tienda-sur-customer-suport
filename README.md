@@ -173,12 +173,31 @@ uv run tiendasur-ingesta                      # procesa todo; se puede repetir s
 ### Cliente web de ChromaDB
 
 `docker compose up -d` también levanta [chromadb-ui](https://github.com/BlackyDrum/chromadb-ui) en
-http://localhost:8090. En *Server URL* hay que poner `http://localhost:8000` (viene con otro puerto).
+http://localhost:8090. Sirve para ver qué quedó guardado después de la ingesta.
 
-- Sirve para ver los fragmentos y sus metadatos. Su búsqueda por texto no usa nuestro modelo de
-  embeddings: para buscar están `rag/busqueda.py` y la interfaz web.
-- Ve todos los roles y puede editar y borrar. Si se borra algo, la ingesta lo repone.
-- `chroma-config.yaml` le permite leer la base desde el navegador solo a ese origen.
+**Cómo usarlo:**
+
+1. Abrir http://localhost:8090.
+2. En *Server URL* poner `http://localhost:8000`. Viene `8080` precargado, que es nuestra web, y
+   con ese no conecta. *Tenant* y *Database* se dejan como están.
+3. Tocar **Connect to Chroma**. A la izquierda aparecen las dos colecciones: `tiendasur_chico` y
+   `tiendasur_grande`.
+4. Elegir `tiendasur_grande`, que es la que usa `responder()`. La tabla muestra cada fragmento con
+   su id, su texto y sus metadatos. Arriba a la izquierda está la configuración de la colección
+   (modelo, tamaño y solapamiento).
+5. Para ver los permisos, escribir un nombre de documento en *Search the current table*. Por
+   ejemplo, `margenes_categoria` muestra sus 3 fragmentos con `rol_agente: false` y
+   `rol_supervisora: true`.
+
+**Cuidados:**
+
+- Los íconos de tacho y los botones *Edit document* y *Edit metadata* **cambian la base de
+  verdad**. Si se toca algo sin querer, `uv run tiendasur-ingesta` lo repone.
+- Muestra los fragmentos de todos los roles: es una herramienta interna, no para los agentes.
+- Su búsqueda por texto (*Query Viewer*) no usa nuestro modelo de embeddings, así que sus
+  resultados no son los del RAG. Para buscar como el sistema: `uv run tiendasur-buscar` o la web.
+- `chroma-config.yaml` le permite leer la base desde el navegador solo a este cliente
+  (`http://localhost:8090`).
 
 ## Paso 2: búsqueda híbrida con permisos
 
