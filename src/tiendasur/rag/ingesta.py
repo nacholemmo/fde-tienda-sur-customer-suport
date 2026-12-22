@@ -1,6 +1,6 @@
 """Paso 1: lee los documentos, los limpia, los fragmenta y los guarda en ChromaDB.
 
-    uv run python src/ingesta.py
+    uv run tiendasur-ingesta
 
 Se crea una colección por configuración de fragmentado, para poder compararlas en el paso 4.
 """
@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import sys
 from collections.abc import Callable
@@ -21,29 +20,16 @@ import yaml
 from chromadb.api import ClientAPI
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from embeddings import MODELO, embeber_documentos
-from modelos import Rol
-
-CARPETA = Path(__file__).resolve().parent.parent / "datos" / "documentos"
-ROLES = tuple(r.value for r in Rol)  # los dos roles de la ficha (PE1)
-
-
-@dataclass(frozen=True)
-class Configuracion:
-    """Tamaños en caracteres. El solapamiento es ~10 % (baseline de la clase 3)."""
-
-    nombre: str
-    tamano: int
-    solapamiento: int
-
-    @property
-    def coleccion(self) -> str:
-        return f"tiendasur_{self.nombre}"
-
-
-CONFIGURACIONES = {
-    c.nombre: c for c in (Configuracion("chico", 200, 20), Configuracion("grande", 800, 80))
-}
+from tiendasur.config import (
+    CONFIGURACION_ELEGIDA,
+    CONFIGURACIONES,
+    DOCUMENTOS,
+    MODELO_EMBEDDINGS,
+    Configuracion,
+)
+from tiendasur.rag.chroma import crear_cliente
+from tiendasur.rag.embeddings import embeber_documentos
+from tiendasur.rag.permisos import ROLES, clave_rol
 
 
 @dataclass(frozen=True)
@@ -51,13 +37,6 @@ class Fragmento:
     id: str
     texto: str
     metadatos: dict
-
-
-def clave_rol(rol: str) -> str:
-    """Nombre del metadato booleano que habilita a un rol, por ejemplo rol_agente."""
-    if rol not in ROLES:
-        raise ValueError(f"Rol desconocido: {rol!r}")
-    return f"rol_{rol}"
 
 
 def limpiar(texto: str) -> str:
@@ -134,15 +113,9 @@ def fragmentar(meta: dict, cuerpo: str, config: Configuracion) -> list[Fragmento
     return fragmentos
 
 
-def crear_cliente() -> ClientAPI:
-    return chromadb.HttpClient(
-        host=os.getenv("CHROMA_HOST", "localhost"), port=int(os.getenv("CHROMA_PORT", "8000"))
-    )
-
-
 def ingestar(
-    carpeta: Path = CARPETA,
-    config: Configuracion = CONFIGURACIONES["grande"],
+    carpeta: Path = DOCUMENTOS,
+    config: Configuracion = CONFIGURACIONES[CONFIGURACION_ELEGIDA],
     cliente: ClientAPI | None = None,
     embeber: Callable[[list[str]], list[list[float]]] = embeber_documentos,
 ) -> chromadb.Collection:
@@ -161,7 +134,7 @@ def ingestar(
         config.coleccion,
         embedding_function=None,  # los vectores los calculamos nosotros
         configuration={"hnsw": {"space": "cosine"}},
-        metadata={"modelo": MODELO, "tamano": config.tamano, "solapamiento": config.solapamiento},
+        metadata={"modelo": MODELO_EMBEDDINGS, "tamano": config.tamano, "solapamiento": config.solapamiento},
     )
     # Primero se borra lo que ya no existe, para no dejar versiones viejas consultables.
     sobran = sorted(set(coleccion.get(include=[])["ids"]) - set(ids))

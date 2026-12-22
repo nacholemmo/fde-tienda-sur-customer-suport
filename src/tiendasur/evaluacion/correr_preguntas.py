@@ -1,7 +1,7 @@
 """Evaluación de punta a punta: corre las 40 preguntas con Claude y las compara con lo esperado.
 
-    uv run python src/correr_preguntas.py                    # fragmentado grande
-    uv run python src/correr_preguntas.py --config chico
+    uv run tiendasur-correr-preguntas                    # fragmentado grande
+    uv run tiendasur-correr-preguntas --config chico
 """
 
 from __future__ import annotations
@@ -11,20 +11,25 @@ import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from pathlib import Path
 
 from dotenv import load_dotenv
 from opentelemetry import trace
 
-from embeddings import embeber_consulta
-from ingesta import CONFIGURACIONES, crear_cliente
-from juez import juzgar
-from modelos import Entrada, ErrorMotor
-from proveedores import ProveedorAnthropic, crear_proveedor
-from rag import K, responder
-from trazas import activar, anotar, enviar_pendientes, id_span, trazador
-
-RAIZ = Path(__file__).resolve().parent.parent
+from tiendasur.config import (
+    CONFIGURACION_ELEGIDA,
+    CONFIGURACIONES,
+    DATOS,
+    RAIZ,
+    RESULTADOS,
+    K,
+)
+from tiendasur.evaluacion.juez import juzgar
+from tiendasur.motor.modelos import Entrada, ErrorMotor
+from tiendasur.motor.proveedores import ProveedorAnthropic, crear_proveedor
+from tiendasur.rag.chroma import abrir_coleccion
+from tiendasur.rag.embeddings import embeber_consulta
+from tiendasur.rag.responder import responder
+from tiendasur.trazas import activar, anotar, enviar_pendientes, id_span, trazador
 
 
 def evaluar(p: dict, rol: str, config: str, k: int, coleccion, proveedor, juez) -> dict:
@@ -71,7 +76,7 @@ def anotaciones(e: dict) -> list[dict]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Evalúa las 40 preguntas de punta a punta.")
-    ap.add_argument("--config", choices=CONFIGURACIONES, default="grande")
+    ap.add_argument("--config", choices=CONFIGURACIONES, default=CONFIGURACION_ELEGIDA)
     ap.add_argument("-k", type=int, default=K, help="fragmentos que recibe el modelo")
     args = ap.parse_args()
     config, k = args.config, args.k
@@ -79,11 +84,11 @@ def main() -> int:
     con_phoenix = activar()
     preguntas = [
         p for archivo in ("preguntas", "preguntas_extra")
-        for p in json.loads((RAIZ / "datos" / f"{archivo}.json").read_text(encoding="utf-8"))
+        for p in json.loads((DATOS / f"{archivo}.json").read_text(encoding="utf-8"))
     ]
     casos = [(p, p["rol"]) for p in preguntas]
     casos += [(p, "supervisora") for p in preguntas if p["tipo"] == "restringida"]
-    coleccion = crear_cliente().get_collection(CONFIGURACIONES[config].coleccion, embedding_function=None)
+    coleccion = abrir_coleccion(config)
     proveedor, juez = crear_proveedor(), ProveedorAnthropic()
     embeber_consulta("calentar")  # carga el modelo una vez, antes de abrir los hilos
 
@@ -122,7 +127,7 @@ def main() -> int:
         print(f"    respuesta: {s.get('respuesta_sugerida') or f['resultado'].get('mensaje')}")
         print(f"    derivó: {s.get('requiere_humano')} ({s.get('motivo_requiere_humano')}) | cita esperada: {f['cita']} | juez: {f['juez']}")
 
-    salida = RAIZ / "resultados" / f"evaluacion_{config}_k{k}_{datetime.now():%Y%m%d_%H%M%S}.json"
+    salida = RESULTADOS / f"evaluacion_{config}_k{k}_{datetime.now():%Y%m%d_%H%M%S}.json"
     salida.parent.mkdir(exist_ok=True)
     salida.write_text(json.dumps(filas, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nDetalle en {salida.relative_to(RAIZ)}")

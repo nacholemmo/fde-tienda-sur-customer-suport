@@ -3,7 +3,10 @@
 import chromadb
 import pytest
 
-from ingesta import CARPETA, CONFIGURACIONES, ROLES, clave_rol, fragmentar, ingestar, leer_documento, limpiar
+from tiendasur.config import CONFIGURACIONES
+from tiendasur.config import DOCUMENTOS as CARPETA
+from tiendasur.rag.ingesta import fragmentar, ingestar, leer_documento, limpiar
+from tiendasur.rag.permisos import ROLES, clave_rol
 
 CHICO, GRANDE = CONFIGURACIONES["chico"], CONFIGURACIONES["grande"]
 

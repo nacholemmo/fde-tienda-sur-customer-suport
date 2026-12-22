@@ -1,7 +1,7 @@
 """Paso 3: responde solo con lo recuperado y cita sus fuentes.
 
-    uv run python src/rag.py "¿Hasta cuándo puedo devolver un sillón?" --rol agente
-    PROVEEDOR_LLM=simulado uv run python src/rag.py "..."     # sin API key
+    uv run tiendasur-responder "¿Hasta cuándo puedo devolver un sillón?" --rol agente
+    PROVEEDOR_LLM=simulado uv run tiendasur-responder "..."     # sin API key
 
 Hay tres barreras contra inventar:
 1. Si nada se parece a la consulta, se deriva a una persona sin llamar al modelo.
@@ -19,21 +19,24 @@ from collections.abc import Callable
 import chromadb
 from dotenv import load_dotenv
 
-from busqueda import Resultado, Usuario, buscar
-from embeddings import embeber_consulta
-from ingesta import ROLES
-from modelos import Categoria, Entrada, ErrorMotor, Fuente, ResultadoRAG, Salida
-from motor import motor
-from precios import ModeloSinPrecio
-from privacidad import enmascarar
-from proveedores import Proveedor, crear_proveedor
-from trazas import activar, atributos_documentos, enviar_pendientes, trazador
-
-K = 10  # con 5, el párrafo correcto a veces quedaba afuera (ver README, paso 4)
-# Piso bajo a propósito: solo corta lo claramente ajeno (recetas, empleo), que da 0,79 a 0,83.
-# No separa todo: "¿Envíos a Uruguay?" da 0,85, igual que preguntas con respuesta (desde 0,84).
-# Esos casos los resuelve la barrera 2. Vale para multilingual-e5-small; con otro modelo, recalibrar.
-SIMILITUD_MINIMA = 0.81
+from tiendasur import config
+from tiendasur.config import K
+from tiendasur.motor.modelos import (
+    Categoria,
+    Entrada,
+    ErrorMotor,
+    Fuente,
+    ResultadoRAG,
+    Salida,
+)
+from tiendasur.motor.motor import motor
+from tiendasur.motor.precios import ModeloSinPrecio
+from tiendasur.motor.privacidad import enmascarar
+from tiendasur.motor.proveedores import Proveedor, crear_proveedor
+from tiendasur.rag.busqueda import Resultado, Usuario, buscar
+from tiendasur.rag.embeddings import embeber_consulta
+from tiendasur.rag.permisos import ROLES
+from tiendasur.trazas import activar, atributos_documentos, enviar_pendientes, trazador
 
 
 def _derivar(motivo: str) -> ResultadoRAG:
@@ -95,7 +98,7 @@ def _recuperar(entrada, k, coleccion, embeber) -> list[Resultado]:
 
 def _responder(entrada: Entrada, fragmentos: list[Resultado], proveedor) -> ResultadoRAG | ErrorMotor:
     similitudes = [f.similitud for f in fragmentos if f.similitud is not None]
-    if not similitudes or max(similitudes) < SIMILITUD_MINIMA:
+    if not similitudes or max(similitudes) < config.SIMILITUD_MINIMA:
         return _derivar("Ningún documento disponible se parece a la consulta.")
 
     resultado = motor(entrada, proveedor, fragmentos)

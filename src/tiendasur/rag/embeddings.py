@@ -6,14 +6,12 @@ El modelo se descarga una sola vez (~490 MB) en .modelos/. El cálculo corre en 
 from __future__ import annotations
 
 from functools import lru_cache
-from pathlib import Path
 
 from fastembed import TextEmbedding
 from fastembed.common.model_description import ModelSource, PoolingType
 
-MODELO = "intfloat/multilingual-e5-small"
-DIMENSIONES = 384
-CACHE = Path(__file__).resolve().parent.parent / ".modelos"
+from tiendasur.config import CACHE_MODELOS, DIMENSIONES
+from tiendasur.config import MODELO_EMBEDDINGS as MODELO
 
 
 @lru_cache(maxsize=1)
@@ -26,7 +24,7 @@ def _modelo() -> TextEmbedding:
         dim=DIMENSIONES,
         model_file="onnx/model.onnx",
     )
-    return TextEmbedding(MODELO, cache_dir=str(CACHE))
+    return TextEmbedding(MODELO, cache_dir=str(CACHE_MODELOS))
 
 
 def embeber_documentos(textos: list[str]) -> list[list[float]]:

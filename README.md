@@ -23,7 +23,7 @@ puertos 8000, 6006, 8080 y 8090 tienen que estar libres.
 git clone https://github.com/nacholemmo/fde-tienda-sur-customer-suport.git
 cd fde-tienda-sur-customer-suport
 uv venv
-uv pip install -r requirements-dev.txt
+uv pip install -e ".[dev]"     # instala el paquete y sus comandos
 ```
 
 **2. Comprobar que quedó bien.** No necesita Docker, ni la API key, ni el modelo de embeddings.
@@ -48,7 +48,7 @@ docker compose ps        # tienen que aparecer chroma, chroma-ui y phoenix
 **5. Cargar los documentos.** La primera vez descarga el modelo de embeddings (~465 MB).
 
 ```bash
-uv run python src/ingesta.py
+uv run tiendasur-ingesta
 ```
 
 Tiene que terminar con 20 documentos en cada colección: 199 fragmentos en `tiendasur_chico` y 89 en
@@ -57,8 +57,8 @@ Tiene que terminar con 20 documentos en cada colección: 199 fragmentos en `tien
 **6. Consultar**, desde la web o desde la terminal:
 
 ```bash
-uv run python src/web.py        # http://localhost:8080, Ctrl+C para cortar
-uv run python src/rag.py "¿Hasta cuándo puedo devolver un sillón?" --rol agente
+uv run tiendasur-web        # http://localhost:8080, Ctrl+C para cortar
+uv run tiendasur-responder "¿Hasta cuándo puedo devolver un sillón?" --rol agente
 ```
 
 **7. Opcional: ver las trazas en Phoenix.** Entrar a http://localhost:6006 (la primera vez,
@@ -68,10 +68,10 @@ uv run python src/rag.py "¿Hasta cuándo puedo devolver un sillón?" --rol agen
 **8. Repetir las mediciones.**
 
 ```bash
-uv run python src/comparar_busqueda.py      # vectorial contra híbrida, 30 consultas con códigos y nombres
-uv run python src/medir_topk.py             # top-k de las 10 preguntas, con los dos fragmentados
-uv run python src/medir_topk.py --extra     # lo mismo con las 30 adicionales
-uv run python src/correr_preguntas.py       # las 40 respondidas por Claude (~USD 0,05)
+uv run tiendasur-comparar      # vectorial contra híbrida, 30 consultas con códigos y nombres
+uv run tiendasur-medir-topk             # top-k de las 10 preguntas, con los dos fragmentados
+uv run tiendasur-medir-topk --extra     # lo mismo con las 30 adicionales
+uv run tiendasur-correr-preguntas       # las 40 respondidas por Claude (~USD 0,05)
 ```
 
 **Para apagar:** `docker compose stop`. Los datos quedan guardados y vuelven con `docker compose up -d`.
@@ -80,7 +80,7 @@ uv run python src/correr_preguntas.py       # las 40 respondidas por Claude (~US
 
 | Dirección | Qué es |
 |---|---|
-| http://localhost:8080 | Web para consultar al RAG y comparar roles (`src/web.py`) |
+| http://localhost:8080 | Web para consultar al RAG y comparar roles (`tiendasur-web`) |
 | http://localhost:8090 | Cliente web de ChromaDB: qué hay guardado |
 | http://localhost:6006 | Phoenix: cómo se armó cada respuesta |
 | http://localhost:8000 | API de ChromaDB |
@@ -100,23 +100,42 @@ Todo escucha solo en `127.0.0.1`.
 
 ## Estructura
 
+El código es un paquete instalable (`tiendasur`), separado según su función:
+
 ```
-├── compose.yaml, chroma-config.yaml   # ChromaDB, su cliente web y Phoenix
+├── pyproject.toml                    # dependencias, comandos y configuración de pytest
+├── compose.yaml, chroma-config.yaml  # ChromaDB, su cliente web y Phoenix
 ├── datos/
-│   ├── documentos/                    # 20 documentos ficticios con sus roles
-│   ├── preguntas.json                 # las 10 de la consigna
-│   └── preguntas_extra.json           # 30 adicionales
-├── src/
-│   ├── ingesta.py                     # ingestar(): limpia, fragmenta y guarda
-│   ├── embeddings.py                  # multilingual-e5-small, local
-│   ├── busqueda.py                    # buscar(): filtro por rol, vectorial + BM25, RRF
-│   ├── rag.py                         # responder(): respuesta con fuentes
-│   ├── motor.py, modelos.py, prompts.py, proveedores.py, precios.py, privacidad.py   # motor de la PE2
-│   ├── comparar_busqueda.py, medir_topk.py, correr_preguntas.py, juez.py             # mediciones
-│   ├── trazas.py                      # envío de trazas a Phoenix
-│   └── web.py, web_estatico/          # interfaz web
-└── tests/
+│   ├── documentos/                   # 20 documentos ficticios con sus roles
+│   ├── preguntas.json                # las 10 de la consigna
+│   └── preguntas_extra.json          # 30 adicionales
+├── src/tiendasur/
+│   ├── config.py                     # rutas y valores ajustables: fragmentado, k, umbral, puertos
+│   ├── trazas.py                     # envío de trazas a Phoenix
+│   ├── rag/                          # lo que pide la consigna
+│   │   ├── ingesta.py                #   ingestar(): limpia, fragmenta y guarda
+│   │   ├── busqueda.py               #   buscar(): filtro por rol, vectorial + BM25, RRF
+│   │   ├── responder.py              #   responder(): respuesta con fuentes
+│   │   ├── permisos.py               #   roles y el metadato que habilita a cada uno
+│   │   ├── embeddings.py             #   multilingual-e5-small, local
+│   │   └── chroma.py                 #   conexión a ChromaDB
+│   ├── motor/                        # el motor de la PE2: modelo, prompt, validación, costos
+│   ├── evaluacion/                   # mediciones y juez; no son parte del producto
+│   └── web/                          # interfaz web (FastAPI + una página HTML)
+└── tests/                            # conftest.py arma una base temporal con los documentos reales
 ```
+
+### Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `uv run tiendasur-ingesta` | Carga los documentos en ChromaDB |
+| `uv run tiendasur-buscar "consulta" --rol agente` | Muestra los fragmentos que encuentra la búsqueda |
+| `uv run tiendasur-responder "consulta" --rol agente` | Responde con fuentes, en JSON |
+| `uv run tiendasur-web` | Interfaz web en http://localhost:8080 |
+| `uv run tiendasur-comparar` | Vectorial contra híbrida, 30 consultas |
+| `uv run tiendasur-medir-topk [--extra]` | Top-k con los dos fragmentados |
+| `uv run tiendasur-correr-preguntas` | Las 40 preguntas respondidas por Claude |
 
 El detalle de cada paso y sus resultados está abajo.
 
@@ -139,7 +158,7 @@ Todo el contenido es inventado. Está en `datos/`:
 
 ```bash
 docker compose up -d                              # ChromaDB en 127.0.0.1:8000
-uv run python src/ingesta.py                      # procesa todo; se puede repetir sin duplicar
+uv run tiendasur-ingesta                      # procesa todo; se puede repetir sin duplicar
 ```
 
 - **Limpieza:** quita los pies de página repetidos y los espacios sobrantes.
@@ -157,15 +176,15 @@ uv run python src/ingesta.py                      # procesa todo; se puede repet
 http://localhost:8090. En *Server URL* hay que poner `http://localhost:8000` (viene con otro puerto).
 
 - Sirve para ver los fragmentos y sus metadatos. Su búsqueda por texto no usa nuestro modelo de
-  embeddings: para buscar están `src/busqueda.py` y la interfaz web.
+  embeddings: para buscar están `rag/busqueda.py` y la interfaz web.
 - Ve todos los roles y puede editar y borrar. Si se borra algo, la ingesta lo repone.
 - `chroma-config.yaml` le permite leer la base desde el navegador solo a ese origen.
 
 ## Paso 2: búsqueda híbrida con permisos
 
 ```bash
-uv run python src/busqueda.py "¿Qué margen bruto tenemos en Muebles?" --rol supervisora
-uv run python src/comparar_busqueda.py            # vectorial contra híbrida, 30 consultas
+uv run tiendasur-buscar "¿Qué margen bruto tenemos en Muebles?" --rol supervisora
+uv run tiendasur-comparar            # vectorial contra híbrida, 30 consultas
 uv run pytest                                     # no necesita Docker ni el modelo
 ```
 
@@ -179,8 +198,8 @@ uv run pytest                                     # no necesita Docker ni el mod
 
 ```bash
 cp .env.example .env                              # y completar ANTHROPIC_API_KEY
-uv run python src/rag.py "¿Hasta cuándo puedo devolver un sillón?" --rol agente
-PROVEEDOR_LLM=simulado uv run python src/rag.py "¿Hasta cuándo puedo devolver un sillón?"   # sin API key
+uv run tiendasur-responder "¿Hasta cuándo puedo devolver un sillón?" --rol agente
+PROVEEDOR_LLM=simulado uv run tiendasur-responder "¿Hasta cuándo puedo devolver un sillón?"   # sin API key
 ```
 
 `responder(entrada)` recibe la `Entrada` de la PE2 y devuelve la `Salida` más `fuentes`. El motor es
@@ -196,9 +215,9 @@ Barreras contra inventar:
 ## Paso 4: medición
 
 ```bash
-uv run python src/medir_topk.py                       # top-k, las 10 preguntas de la consigna
-uv run python src/medir_topk.py --extra               # top-k, las 30 adicionales
-uv run python src/correr_preguntas.py # respuestas de las 40 con Claude (~USD 0,05 con el juez)
+uv run tiendasur-medir-topk                       # top-k, las 10 preguntas de la consigna
+uv run tiendasur-medir-topk --extra               # top-k, las 30 adicionales
+uv run tiendasur-correr-preguntas # respuestas de las 40 con Claude (~USD 0,05 con el juez)
 ```
 
 ### Top-k de la consigna (`datos/preguntas.json`)
@@ -246,7 +265,7 @@ La pregunta P06 se reescribió después de la primera corrida, porque no decía 
   k = 10 se repitió y dio lo mismo (25/28 y 31/31): es la que usa `responder()`.
 - Solo cerca de un tercio de las respuestas llega en 3 s o menos (la meta de la H1 es 95 %).
 
-**El juez** (`src/juez.py`) es el mismo modelo que responde, así que sirve para encontrar casos que
+**El juez** (`evaluacion/juez.py`) es el mismo modelo que responde, así que sirve para encontrar casos que
 revisar, no como nota final. Es severo con la fidelidad: varias de sus marcas son por frases como "es
 información interna". Un acierto real fue E01, donde la respuesta usó una sección sin citarla.
 
@@ -266,7 +285,7 @@ los tokens). `correr_preguntas.py` le agrega las evaluaciones.
 
 ```bash
 docker compose up -d
-uv run python src/web.py        # http://localhost:8080
+uv run tiendasur-web        # http://localhost:8080
 ```
 
 Se elige el rol, se escribe la consulta y se ven la respuesta, las fuentes y los fragmentos

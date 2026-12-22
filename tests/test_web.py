@@ -3,15 +3,15 @@
 import pytest
 from fastapi.testclient import TestClient
 
-import rag
-from proveedores import ProveedorSimulado
-from test_busqueda import ATAQUES, RESTRINGIDOS, coleccion, vector  # noqa: F401 (coleccion es una fixture)
-from web import crear_app
+from apoyo import ATAQUES, RESTRINGIDOS, vector
+from tiendasur import config
+from tiendasur.motor.proveedores import ProveedorSimulado
+from tiendasur.web.app import crear_app
 
 
 @pytest.fixture
-def web(coleccion, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(rag, "SIMILITUD_MINIMA", 0.01)
+def web(coleccion, monkeypatch):
+    monkeypatch.setattr(config, "SIMILITUD_MINIMA", 0.01)
     with TestClient(crear_app(ProveedorSimulado(), lambda: coleccion, vector), base_url="http://localhost") as c:
         yield c
 

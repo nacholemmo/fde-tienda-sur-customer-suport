@@ -39,7 +39,7 @@ def validar_modelo(modelo: str) -> Precio:
         disponibles = ", ".join(m for m in PRECIOS if m != "simulado")
         raise ModeloSinPrecio(
             f"No hay precio cargado para el modelo {modelo!r}. "
-            f"Modelos con precio: {disponibles}. Agregalo en src/precios.py o cambiá ANTHROPIC_MODEL."
+            f"Modelos con precio: {disponibles}. Agregalo en src/tiendasur/motor/precios.py o cambiá ANTHROPIC_MODEL."
         )
     return precio
 

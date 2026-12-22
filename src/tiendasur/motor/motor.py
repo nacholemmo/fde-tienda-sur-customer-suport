@@ -13,8 +13,7 @@ from collections.abc import Sequence
 
 from pydantic import ValidationError
 
-from busqueda import Resultado
-from modelos import (
+from tiendasur.motor.modelos import (
     UMBRAL_APROBACION,
     CampoFallido,
     Categoria,
@@ -25,11 +24,12 @@ from modelos import (
     Salida,
     TipoError,
 )
-from precios import calcular_costo
-from privacidad import enmascarar
-from prompts import REINTENTO_PROMPT, armar_system_prompt, armar_user
-from proveedores import ErrorProveedor, Proveedor, crear_proveedor
-from trazas import atributos_llm, trazador
+from tiendasur.motor.precios import calcular_costo
+from tiendasur.motor.privacidad import enmascarar
+from tiendasur.motor.prompts import REINTENTO_PROMPT, armar_system_prompt, armar_user
+from tiendasur.motor.proveedores import ErrorProveedor, Proveedor, crear_proveedor
+from tiendasur.rag.busqueda import Resultado
+from tiendasur.trazas import atributos_llm, trazador
 
 log = logging.getLogger("motor")
 

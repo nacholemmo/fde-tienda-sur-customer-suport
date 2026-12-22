@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from motor import _limpiar_json
-from proveedores import Proveedor
+from tiendasur.motor.motor import _limpiar_json
+from tiendasur.motor.proveedores import Proveedor
 
 SYSTEM = """\
 Evaluás respuestas de un asistente de atención al cliente. Sos estricto y no completás lo que falta.

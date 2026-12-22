@@ -1,10 +1,10 @@
 import json
 
-from busqueda import Resultado
-from modelos import Entrada, TipoError
-from motor import motor
-from privacidad import enmascarar
-from proveedores import ErrorProveedor, ProveedorSimulado
+from tiendasur.motor.modelos import Entrada, TipoError
+from tiendasur.motor.motor import motor
+from tiendasur.motor.privacidad import enmascarar
+from tiendasur.motor.proveedores import ErrorProveedor, ProveedorSimulado
+from tiendasur.rag.busqueda import Resultado
 
 FRAGMENTOS = [
     Resultado("politica_devoluciones", f"politica_devoluciones:{s}:0", "texto", 0.03, "Devoluciones", s, 0.9, 1, 1)

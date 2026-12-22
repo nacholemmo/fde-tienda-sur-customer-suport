@@ -198,7 +198,7 @@ async function consultar(rol, datos, t) {
       : Array.isArray(json?.detail) ? "Revisá los datos: " + json.detail.map((d) => `${d.loc.at(-1)}: ${d.msg}`).join(". ")
       : "El servidor tuvo un error. Fijate el detalle en la terminal.");
   } catch {
-    t.fallar("No hay conexión con el servidor. Fijate que siga corriendo `uv run python src/web.py`.");
+    t.fallar("No hay conexión con el servidor. Fijate que siga corriendo `uv run tiendasur-web`.");
   }
 }
 

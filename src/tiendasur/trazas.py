@@ -19,9 +19,10 @@ from typing import TYPE_CHECKING
 from opentelemetry import trace
 
 if TYPE_CHECKING:
-    from busqueda import Resultado
+    from tiendasur.rag.busqueda import Resultado
 
-PROYECTO = "tiendasur-rag"
+from tiendasur.config import PROYECTO_PHOENIX as PROYECTO
+
 trazador = trace.get_tracer("tiendasur")
 
 

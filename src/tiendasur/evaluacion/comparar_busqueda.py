@@ -1,19 +1,21 @@
 """Compara vectorial y híbrida con consultas de código o nombre exacto.
 
-    uv run python src/comparar_busqueda.py.
+    uv run tiendasur-comparar
 """
 
 from __future__ import annotations
 
-from busqueda import Usuario, buscar
-from ingesta import CARPETA, CONFIGURACIONES, crear_cliente, leer_documento
+from tiendasur.config import CONFIGURACIONES, DOCUMENTOS
+from tiendasur.rag.busqueda import Usuario, buscar
+from tiendasur.rag.chroma import abrir_coleccion, crear_cliente
+from tiendasur.rag.ingesta import leer_documento
 
 CODIGOS_ERROR = {"E-12": "4012", "E-21": "4021", "E-31": "4102", "E-13": "4120"}
 
 
 def consultas() -> list[tuple[str, str]]:
     casos = []
-    for ruta in sorted((CARPETA / "productos").glob("*.md")):
+    for ruta in sorted((DOCUMENTOS / "productos").glob("*.md")):
         meta, _ = leer_documento(ruta)
         nombre, codigo = meta["titulo"].removesuffix(")").split(" (")
         casos += [(f"¿Qué características tiene el {codigo}?", meta["documento"]), (nombre, meta["documento"])]
@@ -27,7 +29,7 @@ def main() -> None:
     cliente = crear_cliente()
     casos = consultas()
     for config in CONFIGURACIONES.values():
-        col = cliente.get_collection(config.coleccion, embedding_function=None)
+        col = abrir_coleccion(config.nombre, cliente)
         aciertos = {"vectorial": 0, "hibrida": 0}
         print(f"\n{col.name}\n| Consulta | Esperado | Vectorial #1 | Híbrida #1 |\n|---|---|---|---|")
         for consulta, esperado in casos:

@@ -1,7 +1,7 @@
 import pytest
 
-from busqueda import Resultado
-from medir_topk import aciertos, mrr, puesto
+from tiendasur.evaluacion.medir_topk import aciertos, mrr, puesto
+from tiendasur.rag.busqueda import Resultado
 
 
 def res(documento, seccion):

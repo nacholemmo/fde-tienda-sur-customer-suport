@@ -1,6 +1,6 @@
 """Paso 2: búsqueda híbrida (vectorial + BM25) con el permiso aplicado en la consulta a la base.
 
-    uv run python src/busqueda.py "¿Qué es el TS-HEL-4021?" --rol agente
+    uv run tiendasur-buscar "¿Qué es el TS-HEL-4021?" --rol agente
 """
 
 from __future__ import annotations
@@ -15,11 +15,10 @@ from typing import Literal
 import chromadb
 from rank_bm25 import BM25Okapi
 
-from embeddings import embeber_consulta
-from ingesta import CONFIGURACIONES, ROLES, clave_rol, crear_cliente
-
-CANDIDATOS = 20  # cuántos trae cada búsqueda antes de fusionar
-K_RRF = 60
+from tiendasur.config import CANDIDATOS, K_RRF
+from tiendasur.rag.chroma import abrir_coleccion
+from tiendasur.rag.embeddings import embeber_consulta
+from tiendasur.rag.permisos import ROLES, clave_rol
 
 Modo = Literal["hibrida", "vectorial", "bm25"]
 
@@ -81,9 +80,7 @@ def buscar(
     # Un rol desconocido falla acá: nunca se consulta la base sin filtro.
     filtro = {clave_rol(usuario.rol): True}
     if coleccion is None:
-        coleccion = crear_cliente().get_collection(
-            CONFIGURACIONES["grande"].coleccion, embedding_function=None
-        )
+        coleccion = abrir_coleccion()
 
     datos: dict[str, tuple[str, dict]] = {}
     similitud: dict[str, float] = {}

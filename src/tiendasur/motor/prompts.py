@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from busqueda import Resultado
+from tiendasur.rag.busqueda import Resultado
 
 SYSTEM_PROMPT = """\
 Sos el asistente interno de atención al cliente de TiendaSur, un e-commerce minorista.

@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from modelos import Entrada, Salida
+from tiendasur.motor.modelos import Entrada, Salida
 
 SALIDA_OK = {
     "categoria": "devolucion",

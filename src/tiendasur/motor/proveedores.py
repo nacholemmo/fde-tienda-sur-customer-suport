@@ -11,8 +11,8 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
-from modelos import TipoError
-from precios import validar_modelo
+from tiendasur.motor.modelos import TipoError
+from tiendasur.motor.precios import validar_modelo
 
 MODELO_POR_DEFECTO = "claude-haiku-5-5"
 

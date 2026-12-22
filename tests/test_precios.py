@@ -2,11 +2,15 @@ import json
 
 import pytest
 
-from busqueda import Resultado
-from modelos import Entrada
-from motor import motor
-from precios import ModeloSinPrecio, calcular_costo, validar_modelo
-from proveedores import RespuestaModelo, ProveedorSimulado, crear_proveedor
+from tiendasur.motor.modelos import Entrada
+from tiendasur.motor.motor import motor
+from tiendasur.motor.precios import ModeloSinPrecio, calcular_costo, validar_modelo
+from tiendasur.motor.proveedores import (
+    ProveedorSimulado,
+    RespuestaModelo,
+    crear_proveedor,
+)
+from tiendasur.rag.busqueda import Resultado
 
 
 def test_modelo_con_precio():

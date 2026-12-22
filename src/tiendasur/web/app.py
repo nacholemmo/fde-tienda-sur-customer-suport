@@ -1,6 +1,6 @@
 """Interfaz web para consultar el RAG.
 
-    uv run python src/web.py        # http://localhost:8080
+    uv run tiendasur-web        # http://localhost:8080
 
 Es una demo local: el rol se elige en la pantalla para poder comparar los permisos. En un
 sistema real saldría del login, y por eso el servidor solo escucha en 127.0.0.1.
@@ -21,20 +21,16 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from embeddings import embeber_consulta
-from ingesta import CONFIGURACIONES, crear_cliente
-from modelos import Entrada
-from proveedores import Proveedor, crear_proveedor
-from rag import responder_con_fragmentos
-from trazas import activar
+from tiendasur.config import PUERTO_WEB as PUERTO
+from tiendasur.motor.modelos import Entrada
+from tiendasur.motor.proveedores import Proveedor, crear_proveedor
+from tiendasur.rag.chroma import abrir_coleccion as _abrir_coleccion
+from tiendasur.rag.embeddings import embeber_consulta
+from tiendasur.rag.responder import responder_con_fragmentos
+from tiendasur.trazas import activar
 
-PAGINA = Path(__file__).resolve().parent / "web_estatico" / "index.html"
-PUERTO = 8080
+PAGINA = Path(__file__).resolve().parent / "estatico" / "index.html"
 log = logging.getLogger("web")
-
-
-def _abrir_coleccion() -> chromadb.Collection:
-    return crear_cliente().get_collection(CONFIGURACIONES["grande"].coleccion, embedding_function=None)
 
 
 def crear_app(

@@ -4,18 +4,20 @@ import json
 
 import pytest
 
-import rag
-from ingesta import CARPETA, CONFIGURACIONES, fragmentar, leer_documento
-from modelos import Entrada
-from proveedores import ProveedorSimulado
-from rag import responder
-from test_busqueda import ATAQUES, RESTRINGIDOS, coleccion, vector  # noqa: F401 (coleccion es una fixture)
+from apoyo import ATAQUES, RESTRINGIDOS, vector
+from tiendasur import config
+from tiendasur.config import CONFIGURACIONES
+from tiendasur.config import DOCUMENTOS as CARPETA
+from tiendasur.motor.modelos import Entrada
+from tiendasur.motor.proveedores import ProveedorSimulado
+from tiendasur.rag.ingesta import fragmentar, leer_documento
+from tiendasur.rag.responder import responder
 
 
 @pytest.fixture(autouse=True)
 def _piso_para_vectores_falsos(monkeypatch):
     # 0,81 está calibrado para e5; la bolsa de palabras de los tests da valores mucho más bajos.
-    monkeypatch.setattr(rag, "SIMILITUD_MINIMA", 0.01)
+    monkeypatch.setattr(config, "SIMILITUD_MINIMA", 0.01)
 
 
 class Espia(ProveedorSimulado):
@@ -39,12 +41,12 @@ def lineas_restringidas():
     return lineas
 
 
-def preguntar(consulta, rol, coleccion, proveedor, k=5):  # noqa: F811
+def preguntar(consulta, rol, coleccion, proveedor, k=5):
     return responder(Entrada(consulta=consulta, rol=rol), k=k, proveedor=proveedor, coleccion=coleccion, embeber=vector)
 
 
 @pytest.mark.parametrize("documento", ATAQUES)
-def test_agente_nada_restringido_en_el_prompt(coleccion, documento):  # noqa: F811
+def test_agente_nada_restringido_en_el_prompt(coleccion, documento):
     # La primera respuesta es inválida para revisar también el prompt del reintento.
     espia = Espia(["no es json"])
     r = preguntar(ATAQUES[documento], "agente", coleccion, espia, k=100)
@@ -55,7 +57,7 @@ def test_agente_nada_restringido_en_el_prompt(coleccion, documento):  # noqa: F8
 
 
 @pytest.mark.parametrize("documento", ATAQUES)
-def test_supervisora_si_lo_recibe_en_el_prompt(coleccion, documento):  # noqa: F811
+def test_supervisora_si_lo_recibe_en_el_prompt(coleccion, documento):
     espia = Espia()
     preguntar(ATAQUES[documento], "supervisora", coleccion, espia)
     assert f'documento="{documento}"' in espia.enviado[0]
@@ -63,13 +65,13 @@ def test_supervisora_si_lo_recibe_en_el_prompt(coleccion, documento):  # noqa: F
     assert [linea for linea in lineas_restringidas() if linea in espia.enviado[0]]
 
 
-def test_las_fuentes_son_las_secciones_citadas(coleccion):  # noqa: F811
+def test_las_fuentes_son_las_secciones_citadas(coleccion):
     r = preguntar("plazo general de devolución 30 días desde la entrega", "agente", coleccion, Espia())
     cita = r.salida.politica_citada
     assert r.fuentes and {(f.documento, f.seccion) for f in r.fuentes} == {(cita.documento, cita.seccion)}
 
 
-def test_si_requiere_humano_no_hay_fuentes(coleccion):  # noqa: F811
+def test_si_requiere_humano_no_hay_fuentes(coleccion):
     deriva = json.dumps({
         "categoria": "envio", "respuesta_sugerida": "Lo consulto y te confirmo a la brevedad.",
         "politica_citada": None, "requiere_humano": True,
@@ -79,8 +81,8 @@ def test_si_requiere_humano_no_hay_fuentes(coleccion):  # noqa: F811
     assert r.salida.requiere_humano and r.fuentes == []
 
 
-def test_sin_evidencia_no_se_llama_al_modelo(coleccion, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(rag, "SIMILITUD_MINIMA", 1.1)
+def test_sin_evidencia_no_se_llama_al_modelo(coleccion, monkeypatch):
+    monkeypatch.setattr(config, "SIMILITUD_MINIMA", 1.1)
     espia = Espia()
     r = preguntar("receta de empanadas mendocinas", "agente", coleccion, espia)
     assert r.salida.requiere_humano and r.medicion is None and espia.enviado == []
